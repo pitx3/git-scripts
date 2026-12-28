@@ -14,7 +14,7 @@ sync-github() {
 	fi
 	
 	# Check if GitHub remote exists
-	if ! git remote git-url github &> /dev/null 2>&1; then
+	if ! git remote get-url github &> /dev/null 2>&1; then
 		echo "No GitHub remote configured, skipping sync"
 		return 0
 	fi
