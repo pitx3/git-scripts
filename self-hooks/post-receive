@@ -58,7 +58,7 @@ for tuple in "${refs[@]}"; do
 		folder_name="${folder%/}"
 		
 		case "$folder_name" in
-			self-hooks|.git
+			self-hooks|.git)
 				debug "Skipping $folder_name (internal use)"
 				continue
 				;;
