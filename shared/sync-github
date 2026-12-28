@@ -6,6 +6,7 @@ if ! declare -f debug &> /dev/null; then
 fi
 
 sync-github() {
+	echo "Syncing to GitHub..."
 	# Check if GitHub sync is disabled
 	if [[ "${GITHUB_SYNC:-true}" =~ ^(0|no|off|false)$ ]]; then
 		debug "GitHub sync disabled via GITHUB_SYNC=$GITHUB_SYNC"
