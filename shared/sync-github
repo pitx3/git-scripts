@@ -9,13 +9,13 @@ sync-github() {
 	echo "Syncing to GitHub..."
 	# Check if GitHub sync is disabled
 	if [[ "${GITHUB_SYNC:-true}" =~ ^(0|no|off|false)$ ]]; then
-		debug "GitHub sync disabled via GITHUB_SYNC=$GITHUB_SYNC"
+		echo "GitHub sync disabled via GITHUB_SYNC=$GITHUB_SYNC"
 		return 0
 	fi
 	
 	# Check if GitHub remote exists
 	if ! git remote git-url github &> /dev/null 2>&1; then
-		debug "No GitHub remote configured, skipping sync"
+		echo "No GitHub remote configured, skipping sync"
 		return 0
 	fi
 	
@@ -23,11 +23,11 @@ sync-github() {
 	local github_url
 	github_url=$(git remote get-url github)
 	
-	debug "Syncing to GitHub: $github_url"
+	echo "Syncing to GitHub: $github_url"
 	
 	# Push to GitHub
 	if git push --mirror github 2>&1; then
-		debug "GitHub sync complete"
+		echo "GitHub sync complete"
 		return 0
 	else
 		echo "ERROR: GitHub sync failed" >&2
