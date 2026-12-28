@@ -1,0 +1,13 @@
+#!/bin/bash
+
+pre-deploy() {
+	echo "pre-deploy called"
+}
+
+deploy() {
+	echo "deploy called"
+}
+
+post-deploy() {
+	echo "post-deploy called"
+}

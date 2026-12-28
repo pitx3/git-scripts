@@ -1,0 +1,79 @@
+#!/bin/bash
+
+# post-receive - sourced from /git/scripts/hooks/post-receive.default
+# Thin wrapper that sources pipeline scripts and runs the deployment lifecycle
+
+set -e
+
+# Get the directory where this hook lives
+SOURCE_DIR=$(direnamte "${BASH_SOURCE[0]}")
+REPO_DIR="${SOURCE_DIR}/.."
+PIPELINE_DIR="${REPO_DIR}/pipeline-scripts"
+
+# Helper Functions
+
+sharedsource() {
+	# Source a file from /git/scripts/shared
+	if [ -f "/git/scripts/shared/$1" ]; then
+		source "/git/scripts/shared/$1"
+	else
+		echo "ERROR: Cannot source /git/scripts/shared/$1" >&2
+		return 1
+	fi
+}
+
+# Source Shared Infrastructure
+sharedsource debugging
+sharedsource readrefs
+sharedsource validate-refs
+
+# Stub debug() if not defined (should never happen, but better safe than sorry)
+if ! declare -f debug &> /dev/null; then
+	debug() { :; }
+fi
+
+# Source Pipeline Scripts
+if [ ! -d "$PIPELINE_DIR" ]; then
+	echo "ERROR: pipeline-scripts directory not found at $PIPELINE_DIR" >&2
+	exit 1
+fi
+for script in "$PIPELINE_DIR"/*.pipeline; do
+	if [ -f "$script" ]; then
+		debug "Sourcing pipeline script: $script"
+		source "$script"
+	fi
+done
+
+# Set Default Phases
+# Default phases (in order) - can be overridden by pipeline.conf
+PHASES="${PHASES:-sync-github pre-deploy deploy post-deploy}"
+
+# Load Optional Config
+if [ -f "$PIPELINE_DIR/pipeline.conf" ]; then
+	debug "Loading pipeline config: $PIPELINE_DIR/pipeline.conf"
+	source "$PIPELINE_DIR/pipeline.conf"
+fi
+
+# Run Pipeline Lifecycle
+run_phase() {
+	local phase="$1"
+	if declare -f "$phase" &> /dev/null; then
+		debug "Running phase: $phase"
+		"$phase" || return 1
+	else
+		debug "Phase $phase not defined, skipping"
+	fi
+	return 0
+}
+
+echo "Starting deployment pipeline..."
+debug "Phases: $PHASES"
+
+for phase in $PHASES; do
+	run_phase"$phase" || {
+		echo "ERROR: Phase '$phase' failed" >&2
+		exit 1
+	}
+done
+
+echo "Deployment pipeline completed successfully"

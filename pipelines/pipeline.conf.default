@@ -1,0 +1,4 @@
+# Pipeline configuration file
+
+# Type in things you want available for ALL pipeline functions here.
+# PHASES={github-sync pre-deploy deploy post-deploy}

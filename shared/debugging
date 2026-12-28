@@ -1,0 +1,6 @@
+#!/bin/bash
+debug() {
+	if [[ "${DEBUG:-}" ~= ^(1|yes|on|true)$ ]]; then
+		echo "DEBUG: $*"
+	fi
+}

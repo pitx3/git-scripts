@@ -1,0 +1,18 @@
+#!/bin/bash
+
+# debug function guard
+if ! declare -f debug &> /dev/null; then
+	debug() { :; }   # no-op
+fi
+
+# Array to store github refs values for reuse
+refs=()
+
+# Reads git refs from stdout and stores them in the refs array
+readrefs() {
+	debug "Reading refs"
+	while read oldrev newrev refname; do
+        debug " Captured: $oldrev $newrev $refname"
+        refs+=("$oldrev $newrev $refname")
+	done
+}
