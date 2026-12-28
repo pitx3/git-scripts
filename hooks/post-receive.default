@@ -25,7 +25,7 @@ sharedsource() {
 # Source Shared Infrastructure
 sharedsource debugging
 sharedsource readrefs
-sharedsource validate-refs
+sharedsource sync-github
 
 # Stub debug() if not defined (should never happen, but better safe than sorry)
 if ! declare -f debug &> /dev/null; then
