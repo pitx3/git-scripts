@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# /hooks/post-receive used by the git-scripts repository itself
+# /hooks/post-receive used by the git-scripts repository itself 
 
 set -e
 
