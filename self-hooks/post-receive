@@ -44,7 +44,7 @@ sync-github
 DEPLOYED=false
 
 for tuple in "${refs[@]}"; do
-	read oldrev newref refname <<< "$tuple"
+	read oldrev newrev refname <<< "$tuple"
 	branch=$(echo "$refname" | cut -d'/' -f3)
 	
 	# Skip if not a release branch
@@ -55,30 +55,30 @@ for tuple in "${refs[@]}"; do
 	
 	# Deploy all folders except self-hooks
 	for folder in */; do
-		folder-name="${folder%/}"
+		folder_name="${folder%/}"
 		
-		case "$folder-name" in
+		case "$folder_name" in
 			self-hooks|.git
-				debug "Skipping $folder-name (internal use)"
+				debug "Skipping $folder_name (internal use)"
 				continue
 				;;
 		esac
 		
-		if git diff --name-only "$oldrev" "$newrev" | grep -q "^${folder-name}/"; then
-			echo "Deploying $folder-name to ${GITSCRIPTS_DIR}$folder-name/..."
-			git archive "$newrev" "$folder-name/" | tar -xf - -C ${GITSCRIPTS_DIR}
-			if [[ "$folder-name" == "hooks" ]]; then
-				find "${GITSCRIPTS_DIR}$folder-name" -type f -exec chmod +x {} \;
+		if git diff --name-only "$oldrev" "$newrev" | grep -q "^${folder_name}/"; then
+			echo "Deploying $folder_name to ${GITSCRIPTS_DIR}$folder_name/..."
+			git archive "$newrev" "$folder_name/" | tar -xf - -C ${GITSCRIPTS_DIR}
+			if [[ "$folder_name" == "hooks" ]]; then
+				find "${GITSCRIPTS_DIR}$folder_name" -type f -exec chmod +x {} \;
 			fi
 			echo "  Done"
 		else
-			echo "No changes to $folder-name/"
+			echo "No changes to $folder_name/"
 		fi
 	done
 	
 	# Deploy self-hooks to THIS repo's .git/hooks/ ONLY
 	if git diff --name-only "$oldrev" "$newrev" | grep "^self-hooks/"; then
-		echo "Deploying self-hooks to $REPO-DIR/hooks/..."
+		echo "Deploying self-hooks to $REPO_DIR/hooks/..."
 		git archive "$newrev" self-hooks/ | tar -xf - --strip-components=1 -C "$REPO_DIR/hooks/"
 		find "$REPO_DIR/hooks/" -type f -exec chmod +x {} \;
 		echo "Done"
