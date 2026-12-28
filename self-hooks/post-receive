@@ -54,7 +54,7 @@ for tuple in "${refs[@]}"; do
 	echo ""
 	
 	# Deploy all folders except self-hooks
-	for folder in */; do
+	for folder in $(git ls-tree --name-only -d "$newrev"); do
 		folder_name="${folder%/}"
 		
 		case "$folder_name" in
