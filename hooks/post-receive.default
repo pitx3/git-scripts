@@ -77,3 +77,4 @@ for phase in $PHASES; do
 done
 
 echo "Deployment pipeline completed successfully"
+
