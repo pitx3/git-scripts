@@ -93,4 +93,3 @@ if [[ "$DEPLOYED" == true ]]; then
 else
 	echo "=== No release branches detected ==="
 fi
-

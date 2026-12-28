@@ -4,4 +4,3 @@ debug() {
 		echo "DEBUG: $*"
 	fi
 }
-

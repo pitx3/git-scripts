@@ -16,4 +16,3 @@ readrefs() {
         refs+=("$oldrev $newrev $refname")
 	done
 }
-

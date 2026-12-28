@@ -33,4 +33,3 @@ sync-github() {
 		return 1
 	fi
 }
-
