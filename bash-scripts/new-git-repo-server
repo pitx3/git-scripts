@@ -1,0 +1,150 @@
+#!/bin/bash
+
+#source "$(dirname "${BASH_SOURCE[0]}")/debugging"
+source "/git/scripts/shared/debugging"
+
+debug "*** SERVER SCRIPT RUNNING ****"
+
+set -e
+
+# Initialization
+GITHUB_USER="pitx3"
+
+# Parse arguments
+REPO_NAME=""
+REPO_PATH="/git"
+CREATE_GITHUB=true
+PRIVATE_FLAG="--private"
+
+debug "Parsing args..."
+
+while [[ $# -gt 0 ]]; do
+	case "$1" in
+		--path)
+			REPO_PATH="$2"
+			shift 2
+			;;
+		--no-github)
+			CREATE_GITHUB=false
+			shift
+			;;
+		--public)
+			PRIVATE_FLAG="--public"
+			shift
+			;;
+		*)
+			if [ -z "$REPO_NAME" ]; then
+				REPO_NAME="$1"
+			else
+				echo "ERROR: Unexpected argument: $1" >&2
+				echo "Usage: $0 <repo-name> [--path <repo-path>]" >&2
+				exit 1
+			fi
+			shift
+			;;
+	esac
+done
+
+# Validate repo name
+if [ -z "$REPO_NAME" ]; then
+	echo "ERROR: Repository name is required" >&2
+	echo "Usage: $0 <repo-name> [--path <repo-path>]" >&2
+	exit 1
+fi
+
+# Build full path
+REPO_DIR="${REPO_PATH}/${REPO_NAME}.git"
+HOOKS_DIR="${REPO_DIR}/hooks"
+SCRIPTS_SOURCE="/git/scripts"
+
+debug "Final variable values
+     REPO_NAME: $REPO_NAME
+     REPO_PATH: $REPO_PATH
+     CREATE_GITHUB: $CREATE_GITHUB
+     GITHUB_USER: $GITHUB_USER
+     PRIVATE_FLAG: $PRIVATE_FLAG
+     REPO_DIR: $REPO_DIR
+     HOOKS_DIR: $HOOKS_DIR
+     SCRIPTS_SOURCE: $SCRIPTS_SOURCE
+"
+
+# Check if local repo already exists
+if [ -d "$REPO_DIR" ]; then
+	echo "ERROR: Repository already exists at $REPO_DIR" >&2
+	exit 1
+fi
+
+# Create GitHub repo FIRST (if not disabled)
+echo "About to decide if we create a repo at GitHub..."
+
+if [ "$CREATE_GITHUB" = true ]; then
+	echo "Creating repository at GitHub"
+	if ! command -v gh &> /dev/null; then
+		echo "ERROR: GitHub CLI (gh) not found. Install with: apt install gh" >&2
+		exit 1
+	fi
+	if ! gh auth status &> /dev/null 2>&1; then
+		echo "ERROR: Not authenticated with GitHub. Run: gh auth login" >&2
+		exit 1
+	fi
+
+	echo "Creating GitHub repository: ${GITHUB_USER}/${REPO_NAME}..."
+
+	if gh repo view "${GITHUB_USER}/${REPO_NAME}" &> /dev/null 2>&1; then
+		echo "WARNING: Repository ${GITHUB_USER}/${REPO_NAME} already exists on GitHub" >&2
+	else
+		gh repo create "${GITHUB_USER}/${REPO_NAME}" ${PRIVATE_FLAG}
+		echo "GitHub repository created: https://github.com/${GITHUB_USER}/${REPO_NAME}"
+	fi
+else
+	echo "Bypassing creation of repository at GitHub"
+fi
+
+echo "Creating bare repository at $REPO_DIR..."
+mkdir -p "$REPO_DIR"
+cd "$REPO_DIR"
+
+git init --bare --object-format=sha256
+
+# Add GitHub remote
+GITHUB_REMOTE="git@github.com:${GITHUB_USER}/${REPO_NAME}.git"
+echo "Adding GitHub remote: $GITHUB_REMOTE"
+git remote add github "$GITHUB_REMOTE"
+
+echo ""
+echo "Repository created successfully: $REPO_DIR"
+
+# Copy hook scripts from /git/scripts/hooks/*.default
+if [ -d "$SCRIPTS_SOURCE" ]; then
+	echo "Installing hook scripts from $SCRIPTS_SOURCE..."
+	mkdir -p "$HOOKS_DIR"
+	for src in "$SCRIPTS_SOURCE/hooks/"*.default; do
+		if [ -f "$src" ]; then
+			filename=$(basename "$src" .default)
+			dest="$HOOKS_DIR/$filename"
+			echo "  Installing: $filename"
+			cp "$src" "$dest"
+			chmod +x "$dest"
+		fi
+	done
+else
+	echo "WARNING: $SCRIPTS_SOURCE does not exist. No hooks installed." >&2
+fi
+
+# Copy pipeline scripts from /git/scripts/pipelines/*.default
+PIPELINES_DIR="${REPO_DIR}/pipelines"
+if [ -d "$SCRIPTS_SOURCE/pipelines" ]; then
+	echo "Installing pipeline scripts from $SCRIPTS_SOURCE/pipelines..."
+	mkdir -p "$PIPELINES_DIR"
+	for src in "$SCRIPTS_SOURCE/pipelines/"*.default; do
+		if [ -f "$src" ]; then
+			filename=$(basename "$src" .default)
+			dest="$PIPELINES_DIR/$filename"
+			echo "  Installing: $filename"
+			cp "$src" "$dest"
+			chmod +x "$dest"
+		fi
+	done
+else
+	echo "WARNING: $SCRIPTS_SOURCE/pipelines does not exist. No pipelines installed." >&2
+fi

@@ -1,0 +1,124 @@
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                          new-git-repo-local                                 │
+│                                                                             │
+│  Create a local git repository and provision remote resources               │
+│  DEFAULT: Creates bare repo on local Git server + GitHub repo + local repo  │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+USAGE
+    new-git-repo-local <repo-name> [OPTIONS]
+
+ARGUMENTS
+    <repo-name>          Name of the repository (required). Used for the local
+                         directory name and derived into "Title Case" for the
+                         README heading (e.g., my-app -> My App)
+
+OPTIONS
+    --no-origin          Skip bare repository creation on local Git server.
+                         Use when the bare repo already exists or for local-
+                         only repos.
+
+    --no-github          Skip GitHub repository creation. The bare repo on
+                         local Git server will still be created (unless
+                         --no-origin).
+
+    --origin-path <path> Path on local Git server for the bare repository.
+                         Default: /git
+
+    --remotepath <path>  Override the remote path in the git URL. Rarely
+                         needed; --origin-path handles this automatically.
+
+    --git-server <user@host> 
+                         SSH target for local Git server. Default: q@git.local
+
+    --public             Make GitHub repository public. Default: private
+
+    --help               Show this help message and exit.
+
+EXAMPLES
+    # Full automation (default): local Git server + GitHub + local repo
+    $ new-git-repo-local my-app
+
+    # Skip GitHub (local Git server + local only)
+    $ new-git-repo-local my-app --no-github
+
+    # Skip local Git server (local only, bare repo must exist)
+    $ new-git-repo-local my-app --no-origin
+
+    # Local only, no remotes
+    $ new-git-repo-local my-app --no-origin --no-github
+
+    # Custom path on local Git server
+    $ new-git-repo-local my-app --origin-path /var/git/apps
+
+    # Public GitHub repo
+    $ new-git-repo-local my-app --public
+
+    # Different server target
+    $ new-git-repo-local my-app --server git@backup.local
+
+WORKFLOW (default, no flags)
+
+    ┌─────────────┐     ┌─────────────┐     ┌─────────────┐
+    │  1. Local   │ ──► │  2. GitHub  │ ──► │  3. Local   │
+    │  Git Server │     │  Repo       │     │  Repo       │
+    └─────────────┘     └─────────────┘     └─────────────┘
+         │                     │                     │
+         ▼                     ▼                     ▼
+    SSH to local Git     gh repo create       mkdir my-app
+    server. Run new-     (private)            git init sha256
+    git-repo. Create     Add remote           Create README
+    bare repo. Install                        Commit + push
+    hooks.
+
+WORKFLOW (--no-github)
+
+    ┌─────────────┐     ┌─────────────┐
+    │  1. Local   │ ──► │  2. Local   │
+    │  Git Server │     │  Repo       │
+    └─────────────┘     └─────────────┘
+         │                     │
+         ▼                     ▼
+    SSH to local Git     mkdir my-app
+    server. Run new-     git init sha256
+    git-repo --no-       Create README
+    github. Create       Commit + push
+    bare repo (no
+    GitHub).
+
+WORKFLOW (--no-origin)
+
+    ┌─────────────┐     ┌─────────────┐
+    │  1. GitHub  │ ──► │  2. Local   │
+    │  Repo       │     │  Repo       │
+    └─────────────┘     └─────────────┘
+         │                     │
+         ▼                     ▼
+    gh repo create       mkdir my-app
+    (private)            git init sha256
+    Add remote           Create README
+                         Commit + push
+                         (to existing bare)
+
+REQUIREMENTS
+    * SSH key authentication to local Git server (ssh-copy-id q@git.local)
+    * gh CLI installed and authenticated on local Git server (for GitHub)
+    * /git/scripts/new-git-repo exists on local Git server (for provisioning)
+
+OUTPUT
+    On success, creates:
+    * Local directory:    ~/repo-name/
+    * README.md:          With "# Repo Name" heading
+    * Git remote:         origin -> q@git.local:/git/repo-name.git
+    * Initial commit:     "Initial commit: Repo Name"
+    * Bare repo:          /git/repo-name.git on local Git server
+    * GitHub repo:        https://github.com/pitx3/repo-name (private)
+
+NOTES
+    * Repository uses SHA-256 hashing (explicit, not config-dependent)
+    * README.md project title converts kebab-case to Title Case
+    * Failure at any step aborts the entire process
+    * If --no-origin is used, bare repo must already exist on local Git server
+
+SEE ALSO
+    new-git-repo(1)  - Create bare repositories on local Git server

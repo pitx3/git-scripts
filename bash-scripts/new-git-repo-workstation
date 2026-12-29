@@ -1,0 +1,207 @@
+#!/bin/bash
+
+# To turn on debugging call this as..
+# DEBUGON=y new-git-repo <repo-name> [OPTIONS]
+source "$(dirname "${BASH_SOURCE[0]}")/debugging"
+debug "*** DEBUGGING IS ON! (DEBUGON=$DEBUGON) ***"
+
+START_TIME=$(date +%s%N)
+
+set -e
+
+show-help() {
+	cat "$(dirname "${BASH_SOURCE[0]}")/new-git-repo.help"
+}
+
+if [[ "$1" == "--help" ]]; then
+	show-help
+	exit 0
+fi
+
+if [ $# -eq 0 ]; then
+	echo "ERROR: Repository name is required" >&2
+	echo "Usage new-git-repo <repo-name> [OPTIONS]" >&2
+	echo "For help use: new-git-repo --help" >&2
+	exit 1
+fi 
+
+# Configuration
+GITHUB_USER="pitx3"
+GIT_SERVER="user@git.local"    # LOCAL Git Server
+DEFAULT_ORIGIN_PATH="/git"
+
+# Parse arguments
+REPO_NAME=""
+ORIGIN_PATH="$DEFAULT_ORIGIN_PATH"
+REMOTE_PATH=""
+CREATE_ORIGIN=true
+CREATE_GITHUB=true
+PRIVATE_FLAG="--private"
+
+
+while [[ $# -gt 0 ]]; do
+	debug "Parsing args: $1 ${2:-}"
+    case "$1" in
+        --no-origin)
+            CREATE_ORIGIN=false
+            shift
+            ;;
+        --no-github)
+            CREATE_GITHUB=false
+            shift
+            ;;
+        --origin-path)
+            ORIGIN_PATH="$2"
+            shift 2
+            ;;
+        --remotepath)
+            REMOTE_PATH="$2"
+            shift 2
+            ;;
+        --git-server)
+            GIT_SERVER="$2"
+            shift 2
+            ;;
+        --public)
+            PRIVATE_FLAG=""
+            shift
+            ;;
+        *)
+            if [ -z "$REPO_NAME" ]; then
+                REPO_NAME="$1"
+            else
+                echo "ERROR: Unexpected argument: $1" >&2
+                echo "Usage: new-git-repo <repo-name> [OPTIONS]" >&2
+                echo "Run with --help for full documentation" >&2
+                exit 1
+            fi
+            shift
+            ;;
+    esac
+done
+
+
+
+# Convert repo-name to "Repo Name" (Title Case)
+PROJECT_NAME=$(echo "$REPO_NAME" | sed 's/-/ /g' | awk '{for(i=1;i<=NF;i++) $i=toupper(substr($i,1,1)) substr($i,2)}1')
+
+debug "** After parsing **
+     REPO_NAME: $REPO_NAME
+     PROJECT_NAME: '$PROJECT_NAME'
+     ORIGIN_PATH: $ORIGIN_PATH
+     GIT_SERVER: $GIT_SERVER
+     REMOTE_PATH: $REMOTE_PATH
+     CREATE_ORIGIN: $CREATE_ORIGIN
+     CREATE_GITHUB: $CREATE_GITHUB
+     PRIVATE_FLAG: $PRIVATE_FLAG
+"
+
+# ============ PROVISION LOCAL GIT SERVER (default: yes) ============
+if [ "$CREATE_ORIGIN" = true ]; then
+    echo "=== Provisioning Local Git Server ==="
+    
+    SERVER_CMD="/git/scripts/new-git-repo \"$REPO_NAME\" --path \"$ORIGIN_PATH\""
+    debug "Initial SERVER_CMD: $SERVER_CMD"
+    if [ "$CREATE_GITHUB" = false ]; then
+        SERVER_CMD="$SERVER_CMD --no-github"
+    fi
+    if [ -z "$PRIVATE_FLAG" ]; then
+        SERVER_CMD="$SERVER_CMD --public"
+    fi
+    
+    echo "SSH: $GIT_SERVER"
+    echo "CMD: $SERVER_CMD"
+    echo ""
+    
+    debug "Final SERVER_CMD: $SERVER_CMD"
+    debug ""
+    debug "**** SWITCHING TO SERVER PROCESSING ****"
+    debug ""
+    if ! ssh "$GIT_SERVER" "$SERVER_CMD"; then
+        echo "ERROR: Server provisioning failed" >&2
+        exit 1
+    fi
+    debug ""
+    debug "**** SERVER PROCESSING COMPLETED ****"
+    debug ""
+    
+    echo ""
+    echo "=== Local Git Server Provisioned ==="
+    echo ""
+fi
+
+# ============ CREATE LOCAL REPO ============
+LOCAL_DIR="$REPO_NAME"
+
+if [ -d "$LOCAL_DIR" ]; then
+    echo "ERROR: Directory already exists: $LOCAL_DIR" >&2
+    exit 1
+fi
+
+echo "Creating repository: $LOCAL_DIR"
+mkdir -p "$LOCAL_DIR"
+cd "$LOCAL_DIR"
+
+# Initialize with SHA-256
+git init --object-format=sha256
+
+# Create README.md
+echo "# $PROJECT_NAME" > README.md
+echo "" >> README.md
+echo "Repository: $REPO_NAME" >> README.md
+echo "Created: $(date '+%Y-%m-%d')" >> README.md
+git add README.md
+
+# Copy pipelines/ from server
+echo "Copying pipelines from server..."
+mkdir -p pipelines
+ssh "$GIT_SERVER" "cd /git/${REPO_NAME}.git && tar -cf - pipelines/" | tar -xf -
+git add pipelines/
+
+# Initial commit
+git commit -m "Initial commit: $PROJECT_NAME"
+
+# Build remote URL
+if [ -n "$REMOTE_PATH" ]; then
+    [[ "$REMOTE_PATH" != */ ]] && REMOTE_PATH="${REMOTE_PATH}/"
+    REMOTE_URL="${GIT_SERVER}:/${REMOTE_PATH}${REPO_NAME}.git"
+else
+    REMOTE_URL="${GIT_SERVER}:${ORIGIN_PATH}/${REPO_NAME}.git"
+fi
+
+echo "Adding remote: $REMOTE_URL"
+git remote add origin "$REMOTE_URL"
+
+# Push to server
+echo "Pushing to origin..."
+git push -u origin main
+
+
+echo ""
+echo "=========================================="
+echo "Repository created successfully!"
+echo "=========================================="
+echo "Local path:  $(pwd)"
+echo "Remote URL:  $REMOTE_URL"
+if [ "$CREATE_GITHUB" = true ]; then
+    echo "GitHub:      https://github.com/${GITHUB_USER}/${REPO_NAME}"
+fi
+echo ""
+
+    
+END_TIME=$(date +%s%N)
+ELAPSED_NS=$((END_TIME - START_TIME))
+ELAPSED_MS=$((ELAPSED_NS / 1000000))
+echo "Elapsed: ${ELAPSED_MS}ms"
+
+
+
+
+
+
+
+
+
+
+
+
