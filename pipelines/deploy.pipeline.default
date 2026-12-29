@@ -1,13 +1,121 @@
 #!/bin/bash
+# deploy.pipeline
+# Purpose: Main deployment logic for this repository
+# Called by: post-receive hook after pipeline updates are applied
+# Sources: readrefs, debugging, deploy-pipelines (from /git/scripts/shared/)
+#
+# REQUIRED: A function named deploy() must be defined in this file.
+#           It will be automatically called when this file is sourced
+#           by post-receive. No other functions are called automatically.
 
-pre-deploy() {
-	echo "pre-deploy called"
-}
+# Guard: ensure readrefs was called (required dependency)
+if ! declare -p refs &> /dev/null; then
+    echo "ERROR: refs array not initialized. Did you call readrefs?" >&2
+    return 1
+fi
+
+# Guard: ensure debug() exists (optional dependency)
+if ! declare -f debug &> /dev/null; then
+    debug() { :; }
+fi
+
+# Null revision hash (64 zeros for SHA-256, 40 for SHA-1)
+#                  1         2         3         4         5         6
+#         1234567890123456789012345678901234567890123456789012345678901234
+NULL_REV="0000000000000000000000000000000000000000000000000000000000000000"
 
 deploy() {
-	echo "deploy called"
-}
-
-post-deploy() {
-	echo "post-deploy called"
+    local oldrev newrev refname
+    
+    debug "Starting deploy..."
+    
+    # Iterate through all refs that were pushed
+    for tuple in "${refs[@]}"; do
+        # Parse tuple: "oldrev newrev refs/heads/main"
+        read -r oldrev newrev refname <<< "$tuple"
+        
+        debug "Processing ref: $refname ($oldrev -> $newrev)"
+        
+        # Skip if this is a delete operation
+        if [ "$newrev" = "$NULL_REV" ]; then
+            debug "Branch deleted, skipping deploy"
+            continue
+        fi
+        
+        # ============================================================
+        # EXAMPLE: Check for changes in specific folders
+        # ============================================================
+        
+        # Run git diff once, store output
+        local diff_output
+        diff_output=$(git diff --name-status "$oldrev" "$newrev" || true)
+        
+        # Check for changes in src/ folder
+        if echo "$diff_output" | grep -q "^[AM]" | grep -q "^src/"; then
+            debug "Source changes detected"
+            # Your deployment logic here:
+            # - Copy files to deployment target
+            # - Run build scripts
+            # - Restart services
+        fi
+        
+        # Check for changes in config/ folder
+        if echo "$diff_output" | grep -q "^[AM]" | grep -q "^config/"; then
+            debug "Config changes detected"
+            # Your config deployment logic:
+            # - Validate config files
+            # - Copy to appropriate locations
+            # - Reload services
+        fi
+        
+        # ============================================================
+        # EXAMPLE: Handle added/modified files
+        # ============================================================
+        
+        # echo "$diff_output" | grep "^[AM]" | while read -r status file; do
+        #     debug "Added/Modified: $file"
+        #     # Extract and process file:
+        #     # git show "$newrev:$file" > /tmp/deploy/$file
+        # done
+        
+        # ============================================================
+        # EXAMPLE: Handle deleted files
+        # ============================================================
+        
+        # echo "$diff_output" | grep "^D" | while read -r status file; do
+        #     debug "Deleted: $file"
+        #     # Clean up deployed file:
+        #     # rm -f /deploy/target/$file
+        # done
+        
+        # ============================================================
+        # EXAMPLE: Only deploy on specific branch
+        # ============================================================
+        
+        # if [ "$refname" != "refs/heads/main" ]; then
+        #     debug "Not main branch, skipping deployment"
+        #     continue
+        # fi
+        
+        # ============================================================
+        # EXAMPLE: Check for specific file changes
+        # ============================================================
+        
+        # if echo "$diff_output" | grep -q "^src/index\.js$"; then
+        #     debug "index.js changed, running build"
+        #     # npm run build
+        # fi
+        
+        # ============================================================
+        # EXAMPLE: Deploy to multiple targets
+        # ============================================================
+        
+        # for target in system-a system-b; do
+        #     debug "Deploying to $target"
+        #     # rsync -avz /path/to/deploy/ user@$target:/path/
+        # done
+        
+    done
+    
+    debug "Deploy complete"
 }

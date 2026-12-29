@@ -1,0 +1,66 @@
+#!/bin/bash
+# deploy-pipelines.pipeline
+# Purpose: Deploy changed pipeline files to /git/<repo>.git/pipelines/
+# Called by: deploy() function in deploy.pipeline
+# Sources: readrefs (for refs[]), debugging (for debug())
+
+# Guard: source readrefs if not already available (required dependency)
+if ! declare -f readrefs &> /dev/null; then
+	source "${GITSCRIPTS_DIR}readrefs"
+fi
+
+# Guard: ensure debug() exists (optional dependency)
+if ! declare -f debug &> /dev/null; then
+	debug() { :; }
+fi
+
+deploy-pipelines() {
+	local oldrev newrev refname
+	local pipelines_dest
+	local status filename
+
+	debug "Deploying pipelines..."
+
+	# Destination for pipeline files
+	pipelines_dest="${REPO_DIR}/pipelines"
+
+	# Iterate through all refs that were pushed
+	for tuple in "${refs[@]}"; do
+		# Parse tuple: "oldrev newrev refs/heads/main" (space-separated)
+		read -r oldrev newrev refname <<< "$tuple"
+
+		debug "Processing ref: $refname ($oldrev $newrev)"
+
+		# Get the current git diff output
+		diff_output=$(git diff --name-status "$oldrev" "$newrev" || true)
+
+		# Check if pipelines/ folder has any changes (add, modify, delete)
+		local changes
+		changes=$(echo "$diff_output" | grep "^[AM]" | grep "^pipelines/" || true)
+		
+		if [ -n "$changes" ]; then
+			debug "Pipeline changed detected"
+			mkdir -p "$pipeline_dest"
+			echo "$changes" | while read -r status file; do
+				filename="${file#pipelines/}"
+				debug "Deploying ($status): $filename"
+				git show "$newrev:$file" > "${pipelines_dest}/${filename}"
+			done
+		fi
+
+		# Handle deleted files
+		local deletions
+		deletions=$(echo "$diff_output" | grep "^D" | grep "^pipelines/" || true)
+
+		if [ -n "$deletions" ]; then
+			debug "Pipeline deletions detected"
+			echo "$deletions" | while read -r status file; do
+				filename="${file#pipelines/}"
+				debug "Deploying ($status): $filename"
+				rm -f "${pipelines_dest}/${filename}"
+			done
+		fi
+ 	done
+
+	debug "Pipelines deployment complete"
+}

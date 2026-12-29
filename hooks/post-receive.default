@@ -10,6 +10,9 @@ SOURCE_DIR=$(direnamte "${BASH_SOURCE[0]}")
 REPO_DIR="${SOURCE_DIR}/.."
 PIPELINE_DIR="${REPO_DIR}/pipeline-scripts"
 
+# Per-repo log file
+exec > >(tee -a "${REPO_DIR}/post-receive.log") 2>&1
+
 # Helper Functions
 
 sharedsource() {
@@ -26,11 +29,15 @@ sharedsource() {
 sharedsource debugging
 sharedsource readrefs
 sharedsource sync-github
+sharedsource deploy-pipelines
 
 # Stub debug() if not defined (should never happen, but better safe than sorry)
 if ! declare -f debug &> /dev/null; then
 	debug() { :; }
 fi
+
+readrefs
+deploy-pipelines
 
 # Source Pipeline Scripts
 if [ ! -d "$PIPELINE_DIR" ]; then
