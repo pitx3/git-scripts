@@ -7,18 +7,18 @@ set -e
 SOURCE_DIR=$(dirname "${BASH_SOURCE[0]}")
 REPO_DIR="${SOURCE_DIR}/.."
 # HARD CODED - change for your personal config - or don't
-GITSCRIPTS_DIR="/git/scripts/"
+GITSCRIPTS_DIR="/git/scripts"
 
 DEPLOYED=false
 
 while read oldrev newrev refname; do
 	# Copy hooks, piplines, and shared files to $GITSCRIPTS_DIR
-	git archive "$newrev" hooks/ | tar -xf - -C "%{GITSCRIPTS_DIR}/hooks/"
-	git archive "$newrev" pipelines/ | tar -xf - -C "%{GITSCRIPTS_DIR}/pipelines/"
-	git archive "$newrev" shared/ | tar -xf - -C "%{GITSCRIPTS_DIR}/shared/"
+	git archive "$newrev" hooks/ | tar -xf - -C "${GITSCRIPTS_DIR}/"
+	git archive "$newrev" pipelines/ | tar -xf - -C "${GITSCRIPTS_DIR}/"
+	git archive "$newrev" shared/ | tar -xf - -C "${GITSCRIPTS_DIR}/"
 
 	# Copy self-hooks to this repo's /hooks folder. Add chmod +x for all files
-	git archive "$newrev" self-hooks/ | tar -xf - -C "%{REPO_DIR}/hooks/"
+	git archive "$newrev" self-hooks/ | tar -xf - --strip-components=1 -C "${REPO_DIR}/hooks/"
 	find "$REPO_DIR/hooks/" -type f -exec chmod +x {} \;
 
 	DEPLOYED=true
