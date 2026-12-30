@@ -6,72 +6,20 @@ set -e
 
 SOURCE_DIR=$(dirname "${BASH_SOURCE[0]}")
 REPO_DIR="${SOURCE_DIR}/.."
+# HARD CODED - change for your personal config - or don't
 GITSCRIPTS_DIR="/git/scripts/"
 
-# Manually read refs (can't source shared script yet - they don't exist)
-refs=()
+DEPLOYED=false
+
 while read oldrev newrev refname; do
-	refs+=("$oldrev $newrev $refname")
-done
+	# Copy hooks, piplines, and shared files to $GITSCRIPTS_DIR
+	git archive "$newrev" hooks/ | tar -xf - -C "%{GITSCRIPTS_DIR}/hooks/"
+	git archive "$newrev" pipelines/ | tar -xf - -C "%{GITSCRIPTS_DIR}/pipelines/"
+	git archive "$newrev" shared/ | tar -xf - -C "%{GITSCRIPTS_DIR}/shared/"
 
-# Sync to GitHub FIRST (before any deployment)
-#echo "Syncing to GitHub..."
-#if git push --mirror github 2>&1; then
-#	echo "Github sync complete"
-#else
-#	echo "WARNING: GitHub sync failed (may not be configured yet)" >&2
-#fi
-
-# Process refs
-for tuple in "$refs[@]}"; do
-	read oldrev newrev refname <<< "$tuple"
-	branch=$(echo "$refname" | cut -d'/' -f3)
-
-	# Only deploy on release branches
-	if [[ "$branch" != *release* ]]; then
-		echo "Branch '$branch' is not a release branch, skipping deploy"
-		continue
-	fi
-
-	echo ""
-	echo "=== Initial git-scripts deployment ==="
-	echo ""
-
-	# Deploy shared to /git/scripts/shared/
-	if git diff --name-only "$oldrev" "$newrev" | grep -q "^shared/"; then
-		echo "Deploying shared to /git/scripts/shared/..."
-		git archive "$newrev" shared/ | tar -xf - -C "$GITSCRIPTS_DIR"
-		echo "Done"
-	else
-		echo "No changes to /shared/"
-	fi
-
-	# Deploy hooks to /git/scripts/hooks/
-        if git diff --name-only "$oldrev" "$newrev" | grep -q "^hooks/"; then
-                echo "Deploying shared to /git/scripts/hooks/..."
-                git archive "$newrev" hooks/ | tar -xf - -C "$GITSCRIPTS_DIR"
-		find "${GITSCRIPTS_DIR}hooks" -type f -exec chmod +x {} \;
-                echo "Done"
-        else
-                echo "No changes to /hooks/"
-        fi
-
-	# Deploy pipelines to /git/scripts/pipelines/
-        if git diff --name-only "$oldrev" "$newrev" | grep -q "^pipelines/"; then
-                echo "Deploying shared to /git/scripts/pipelines/..."
-                git archive "$newrev" pipelines/ | tar -xf - -C "$GITSCRIPTS_DIR"
-                echo "Done"
-        else
-                echo "No changes to /pipelines/"
-        fi
-
-	# Deploy self-hooks to THIS repo's .git/hooks ONLY (last!)
-	if git diff --name-only "$oldrev" "$newrev" | grep -q "^self-hooks/"; then
-		echo "Deploying self-hooks to $REPO_DIR/hooks/..."
-		git archive "$newrev" self-hooks/ | tar -xf - --strip-components=1 -C "$REPO_DIR/hooks/"
-		find "$REPO_DIR/hooks/" -type f -exec chmod +x {} \;
-		echo "Done"
-	fi
+	# Copy self-hooks to this repo's /hooks folder. Add chmod +x for all files
+	git archive "$newrev" self-hooks/ | tar -xf - -C "%{REPO_DIR}/hooks/"
+	find "$REPO_DIR/hooks/" -type f -exec chmod +x {} \;
 
 	DEPLOYED=true
 done
@@ -80,7 +28,4 @@ if [[ "$DEPLOYED" == true ]]; then
 	echo ""
 	echo "=== Development complete ==="
 	echo "From now on, self-hooks/post-receive will handle deployments"
-else
-	echo ""
-	echo "=== No release branches detected ==="
 fi
