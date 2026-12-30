@@ -1,6 +1,5 @@
 #!/bin/bash
 
-# post-receive - sourced from /git/scripts/hooks/post-receive.default
 # Thin wrapper that sources pipeline scripts and runs the deployment lifecycle
 
 set -e
@@ -15,12 +14,14 @@ exec > >(tee -a "${REPO_DIR}/post-receive.log") 2>&1
 
 # Helper Functions
 
+GITSCRIPTS_DIR="/git/scripts/"
+
 sharedsource() {
-	# Source a file from /git/scripts/shared
-	if [ -f "/git/scripts/shared/$1" ]; then
-		source "/git/scripts/shared/$1"
+	# Source a file from $GITSCRIPTS_DIR/shared
+	if [ -f "${GITSCRIPTS_DIR}shared/$1" ]; then
+		source "${GIT_SCRIPTS_DIR}shared/$1"
 	else
-		echo "ERROR: Cannot source /git/scripts/shared/$1" >&2
+		echo "ERROR: Cannot source ${GITSCRIPTS_DIR}shared/$1" >&2
 		return 1
 	fi
 }

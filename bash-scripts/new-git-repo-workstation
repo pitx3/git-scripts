@@ -1,8 +1,13 @@
 #!/bin/bash
 
 # To turn on debugging call this as..
-# DEBUGON=y new-git-repo <repo-name> [OPTIONS]
-source "$(dirname "${BASH_SOURCE[0]}")/debugging"
+# DEBUG=y new-git-repo <repo-name> [OPTIONS]
+debug() {
+	if [[ "${DEBUG:-}" =~ ^(1|yes|on|true)$ ]]; then
+		echo "DEBUG: $*"
+	fi
+}
+
 debug "*** DEBUGGING IS ON! (DEBUGON=$DEBUGON) ***"
 
 START_TIME=$(date +%s%N)
@@ -26,9 +31,10 @@ if [ $# -eq 0 ]; then
 fi 
 
 # Configuration
-GITHUB_USER="pitx3"
-GIT_SERVER="user@git.local"    # LOCAL Git Server
+GITHUB_USER="<your-github-user>"
+GIT_SERVER="<user>@<hostname>"    # LOCAL Git Server
 DEFAULT_ORIGIN_PATH="/git"
+SCRIPTS_SOURCE="/git/scripts"
 
 # Parse arguments
 REPO_NAME=""
@@ -100,7 +106,7 @@ debug "** After parsing **
 if [ "$CREATE_ORIGIN" = true ]; then
     echo "=== Provisioning Local Git Server ==="
     
-    SERVER_CMD="/git/scripts/new-git-repo \"$REPO_NAME\" --path \"$ORIGIN_PATH\""
+    SERVER_CMD="${SCRIPTS_SOURCE}/new-git-repo \"$REPO_NAME\" --path \"$ORIGIN_PATH\""
     debug "Initial SERVER_CMD: $SERVER_CMD"
     if [ "$CREATE_GITHUB" = false ]; then
         SERVER_CMD="$SERVER_CMD --no-github"
@@ -155,7 +161,7 @@ git add README.md
 # Copy pipelines/ from server
 echo "Copying pipelines from server..."
 mkdir -p pipelines
-ssh "$GIT_SERVER" "cd /git/${REPO_NAME}.git && tar -cf - pipelines/" | tar -xf -
+ssh "$GIT_SERVER" "cd ${REPO_PATH}/${REPO_NAME}.git && tar -cf - pipelines/" | tar -xf -
 git add pipelines/
 
 # Initial commit
@@ -184,7 +190,7 @@ echo "=========================================="
 echo "Local path:  $(pwd)"
 echo "Remote URL:  $REMOTE_URL"
 if [ "$CREATE_GITHUB" = true ]; then
-    echo "GitHub:      https://github.com/${GITHUB_USER}/${REPO_NAME}"
+    echo "GitHub: https://github.com/${GITHUB_USER}/${REPO_NAME}"
 fi
 echo ""
 

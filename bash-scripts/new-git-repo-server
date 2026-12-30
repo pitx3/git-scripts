@@ -1,14 +1,19 @@
 #!/bin/bash
 
-#source "$(dirname "${BASH_SOURCE[0]}")/debugging"
-source "/git/scripts/shared/debugging"
+# To turn on debugging call this as..
+# DEBUG=y new-git-repo <repo-name> [OPTIONS]
+debug() {
+	if [[ "${DEBUG:-}" =~ ^(1|yes|on|true)$ ]]; then
+		echo "DEBUG: $*"
+	fi
+}
 
 debug "*** SERVER SCRIPT RUNNING ****"
 
 set -e
 
 # Initialization
-GITHUB_USER="pitx3"
+GITHUB_USER="<your-github-user>"
 
 # Parse arguments
 REPO_NAME=""
