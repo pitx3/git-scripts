@@ -225,3 +225,9 @@ See **[TROUBLESHOOTING.md](TROUBLESHOOTING.md)** for detailed troubleshooting.
 | Repo exists | Name already taken on server? |
 | Path errors | `--origin-path` or script defaults correct? |
 | Debugging not found (server) | Infrastructure path correct in `source` line? |
+
+---
+
+## License
+
+[GPLv3](.LICENSE)

@@ -257,4 +257,4 @@ Should show you are logged in to GitHub.com with the SSH key.
 
 ## License
 
-GPLv3
+[GPLv3](.LICENSE)

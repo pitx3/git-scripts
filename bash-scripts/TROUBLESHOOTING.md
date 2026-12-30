@@ -421,3 +421,8 @@ tail -50 /git/<repo>.git/post-receive.log
 | `<user>@<hostname-or-ip>` | Your server SSH target      | `user@git.local` or `user@192.168.1.100` |
 | `/git` (default)          | Your repo path if different | `/var/git` or `/srv/git`                 |
 
+---
+
+## License
+
+[GPLv3](.LICENSE)
