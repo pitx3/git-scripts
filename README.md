@@ -96,4 +96,4 @@ Workstation ──► Local Git Server (git.local) ──► GitHub (mirror, opt
 
 ## License
 
-[GPLv3](.LICENSE)
+[GPLv3](LICENSE)

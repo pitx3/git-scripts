@@ -230,4 +230,4 @@ See **[TROUBLESHOOTING.md](TROUBLESHOOTING.md)** for detailed troubleshooting.
 
 ## License
 
-[GPLv3](.LICENSE)
+[GPLv3](../LICENSE)

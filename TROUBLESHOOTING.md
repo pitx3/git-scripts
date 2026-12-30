@@ -7,4 +7,4 @@ check your references and variable names.
 
 ## License
 
-[GPLv3](.LICENSE)
+[GPLv3](LICENSE)

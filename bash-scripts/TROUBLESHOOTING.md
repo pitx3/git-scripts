@@ -425,4 +425,4 @@ tail -50 /git/<repo>.git/post-receive.log
 
 ## License
 
-[GPLv3](.LICENSE)
+[GPLv3](../LICENSE)
